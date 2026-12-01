@@ -3,6 +3,7 @@
 namespace Gyro\PhakeAttributes;
 
 use Phake\IMock;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use PHPUnit\Framework\TestCase;
 
 class PhakeAttributeTest extends TestCase
@@ -18,6 +19,22 @@ class PhakeAttributeTest extends TestCase
 
     #[Mock]
     public \Countable|\Iterator $unionType;
+
+    public function testSymfonyParameterDefaults() : void
+    {
+        $previous = AutowireDefaults::$parameters;
+        AutowireDefaults::$parameters = ['host' => 'example.test', 'debug' => false, 'token' => null];
+        try {
+            $service = $this->newInstanceWithMockedArgumentsFor(AttributedService::class);
+            $this->assertSame($this->bar, $service->bar);
+            $this->assertSame('example.test', $service->host);
+            $this->assertFalse($service->debug);
+            $this->assertNull($service->token);
+            $this->assertSame('default', $service->unknown);
+        } finally {
+            AutowireDefaults::$parameters = $previous;
+        }
+    }
 
     public function testMockAttribute() : void
     {
@@ -68,5 +85,17 @@ class Baz
 {
     public function __construct(public Foo $foo, public Bar $bar)
     {
+    }
+}
+
+class AttributedService
+{
+    public function __construct(
+        #[Autowire(service: 'service.bar')] public Bar $bar,
+        #[Autowire(param: 'host')] public string $host,
+        #[Autowire(param: 'debug')] public bool $debug = true,
+        #[Autowire(param: 'token')] public ?string $token = 'fallback',
+        #[Autowire(param: 'unknown')] public string $unknown = 'default',
+    ) {
     }
 }

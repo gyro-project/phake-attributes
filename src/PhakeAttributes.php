@@ -3,6 +3,7 @@
 namespace Gyro\PhakeAttributes;
 
 use PHPUnit\Framework\Attributes\Before;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 trait PhakeAttributes
 {
@@ -69,6 +70,14 @@ trait PhakeAttributes
         $arguments = [];
         foreach ($ctor->getParameters() as $reflectionParameter) {
             $paramName = $reflectionParameter->getName();
+
+            foreach ($reflectionParameter->getAttributes(Autowire::class) as $attribute) {
+                $key = $attribute->getArguments()['param'] ?? null;
+                if ($key !== null && array_key_exists($key, AutowireDefaults::$parameters)) {
+                    $arguments[$paramName] = AutowireDefaults::$parameters[$key];
+                    continue 2;
+                }
+            }
 
             if ($reflectionParameter->hasType()) {
                 foreach ($this->knownPhakeMockedProperties as $name => $mock) {

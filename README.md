@@ -30,3 +30,14 @@ class MyServiceTestCase extends TestCase
     }
 }
 ```
+
+When a constructor uses Symfony's `#[Autowire(param: '…')]`, register its test values in your PHPUnit bootstrap:
+
+```php
+\Gyro\PhakeAttributes\AutowireDefaults::$parameters = [
+    'kernel.debug' => false,
+    'tideways_hostname' => 'app.example.test',
+];
+```
+
+The registry applies across test classes. Unregistered parameters use normal argument resolution and constructor defaults.
